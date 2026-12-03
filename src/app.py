@@ -1,0 +1,125 @@
+"""ThinkSteps の画面(Streamlit)
+
+使い方(プロジェクトのフォルダで実行する):
+streamlit run src/app.py
+"""
+import os
+
+import streamlit as st
+from dotenv import load_dotenv
+from openai import OpenAI
+
+from ai_judge import ROOT, STEPS, judge_with_ai
+
+# ステップの英語名を、入力の順番に並べたリスト
+STEP_KEYS = list(STEPS)
+
+# 画面に表示する、各ステップの定義(思考フレームワークの言葉に合わせる)
+DEFINITIONS = {
+    "ideal": "仕事や働き方を通じて実現したい状態",
+    "premise": "取り組むうえで変えられない、または今回は変えないと決めた条件。なければ、空欄のまま「確認する」を押してください",
+    "current": "理想と同じ観点から見た、今の状態",
+    "problem": "理想と現状の差",
+    "cause": "問題を生み出している状況や事実",
+    "task": "問題を解くために取り組む方向性",
+    "means": "課題に取り組むための具体的な行動",
+}
+
+# 最初に表示する、このアプリの考え方
+INTRO = """
+転職の悩みは、「何を望んでいるか」「今どうなっているか」「何が原因か」が混ざったまま考えがちです。ThinkSteps では、理想から手段まで、7つのステップを順番に書いていきます。
+
+AI は答えや助言を出しません。書いた内容がそのステップに合っているかを確かめ、自分で気づくための問いを返します。一緒に、順番に考えていきましょう。
+
+※ 入力した内容は、判定のために外部の AI サービスに送られます。名前など、個人が分かる情報は書かないでください。
+"""
+
+# 深刻な内容の時に表示する、固定のメッセージ
+SAFETY_MESSAGE = """
+書いてくださった内容から、今とてもつらい状況にあるのかもしれないと感じました。このアプリでの整理は、ここでいったん止めます。
+
+一人で抱え込まず、信頼できる人や、専門の相談窓口に相談してください。
+"""
+# TODO: 公開の前に、相談窓口を公式サイトで確かめて、ここに追加する
+
+load_dotenv(ROOT / ".env") # 手元では、.envを読む(公開先では .env がないので何もしない)
+MODEL = os.environ["OPENAI_MODEL"]
+
+
+@st.cache_resource
+def get_client():
+    """OpenAI のクライアントを1つだけ作り、使い回す"""
+    return OpenAI()
+
+
+def init_state():
+    """最初の1回だけ、画面の状態を用意する"""
+    if "started" in st.session_state:
+        return
+    st.session_state.started = False # 考え方の画面で「はじめる」を押したか
+    st.session_state.current = 0 # 入力できるステップの番号(0~6。7は全部書き終えた状態)
+    st.session_state.results = {} # ステップ → AIの判定結果
+    st.session_state.judge_text = {} # ステップ → 判定した時の入力
+    st.session_state.contexts = {} # ステップ → 判定した時の、前のステップの入力
+
+
+def get_text(step):
+    """ステップの入力欄の、今の文を返す(前後の空白は除く)"""
+    return st.session_state.get(f"input_{step}", "").strip()
+
+
+def earlier_inputs(i):
+    """i番目より前のステップの入力を、辞書で返す"""
+    return {key: get_text(key) for key in STEP_KEYS[:i]}
+
+
+def unlock(i):
+    """i番目のステップを終え、次のステップの入力欄を出す"""
+    st.session_state.current = max(st.session_state.current, i + 1)
+
+
+def check(i, step):
+    """「確認する」を押した時に、AIに判定させて結果を保存する"""
+
+
+def show_result(i, step):
+    """判定の結果を表示する。深刻な内容のときはFalseを返す"""
+
+def render_step(i, step):
+    """1つのステップの見出し、定義、入力欄、ボタン、結果を表示する"""
+    st.subheader(f"{i + 1}. {STEPS[step]}")
+    st.caption(DEFINITIONS[step])
+    st.text_area(STEPS[step], key=f"input_{step}", label_visibility="collapsed")
+    if st.button("確認する", key=f"check_{step}"):
+        check(i, step)
+    return show_result(i, step)
+
+def show_summary():
+    """7つのステップを書き終えた時に、入力をまとめて表示する"""
+    st.divider()
+    st.subheader("書き終えた内容")
+    for step in STEP_KEYS:
+        st.markdown(f"**{STEPS[step]}**: {get_text(step) or '(なし)'}")
+
+st.set_page_config(page_title="ThinkSteps", page_icon="💭")
+init_state()
+st.title("ThinkSteps")
+
+if not st.session_state.started:
+    st.markdown(INTRO)
+    if st.button("はじめる", type="primary"):
+        st.session_state.started = True
+        st.rerun()
+    st.stop()
+
+with st.expander("このアプリの考え方"):
+    st.markdown(INTRO)
+
+for i, step in enumerate(STEP_KETS):
+    if i > st.session_state.current:
+        break
+    if not render_step(i, step):
+        st.step()
+
+if st.session_state.current >= len(STEP_KEYS):
+    show_summary()
