@@ -17,7 +17,7 @@ STEP_KEYS = list(STEPS)
 # 画面に表示する、各ステップの定義(思考フレームワークの言葉に合わせる)
 DEFINITIONS = {
     "ideal": "仕事や働き方を通じて実現したい状態",
-    "premise": "取り組むうえで変えられない、または今回は変えないと決めた条件。なければ、空欄のまま「AIに見てもらう」を押してください",
+    "premise": "取り組むうえで変えられない、または今回は変えないと決めた条件",
     "current": "理想と同じ観点から見た、今の状態",
     "problem": "理想と現状の差",
     "cause": "問題を生み出している状況や事実",
@@ -32,6 +32,15 @@ INTRO = """
 AI は答えや助言を出しません。書いた内容がそのステップに合っているかを確かめ、自分で気づくための問いを返します。一緒に、順番に考えていきましょう。
 
 ※ 入力した内容は、判定のために外部の AI サービスに送られます。名前など、個人が分かる情報は書かないでください。
+"""
+
+# 2ページ目に表示する、ステップで考えることの説明
+GUIDE = """
+仕事で問題を解決する時には、目標とする「あるべき姿」と「現状」を比べ、その差（ギャップ）を「問題」として捉える考え方がよく使われます。そして、問題を生み出している原因を踏まえて、解決するために取り組むことを「課題」として定めます。
+
+この時に大切なのは、「問題は何か」「課題は何か」をはっきりさせることです。目の前の出来事や、思いついた解決策にすぐ飛びつくと、本当に解決したいことを見失いやすくなります。
+
+ThinkSteps は、この考え方を参考にして、転職の悩みの整理を手伝います。「転職したい」という気持ちも、いったん手段の一つとして置き、何を実現したいのか、今どうなっているのかから、順番に考えてみましょう。ThinkSteps では、次の7つのステップで考えます。
 """
 
 # 深刻な内容の時に表示する、固定のメッセージ
@@ -54,9 +63,9 @@ def get_client():
 
 def init_state():
     """最初の1回だけ、画面の状態を用意する"""
-    if "started" in st.session_state:
+    if "page" in st.session_state:
         return
-    st.session_state.started = False # 考え方の画面で「はじめる」を押したか
+    st.session_state.page = "intro" # 今の画面("intro": 考え方、 "guide": ステップの説明、 "input": 入力)
     st.session_state.current = 0 # 入力できるステップの番号(0~6。7は全部書き終えた状態)
     st.session_state.results = {} # ステップ → AIの判定結果
     st.session_state.judged_text = {} # ステップ → 判定した時の入力
@@ -140,11 +149,23 @@ def render_step(i, step):
     """1つのステップの見出し、定義、入力欄、ボタン、結果を表示する"""
     st.subheader(f"{i + 1}. {STEPS[step]}")
     st.caption(DEFINITIONS[step])
+    if step == "premise":
+        st.caption("なければ、空欄のまま「AIに見てもらう」を押すと、次へ進めます。")
     st.text_area(STEPS[step], key=f"input_{step}", label_visibility="collapsed")
     if st.button("AIに見てもらう", key=f"check_{step}"):
         check(i, step)
     return show_result(i, step)
 
+def show_steps():
+    """7つのステップの名前と定義を、順番に表示する"""
+    for i, step in enumerate(STEP_KEYS):
+        st.markdown(f"**{i + 1}. {STEPS[step]}**: {DEFINITIONS[step]}")
+
+
+def go_to(page):
+    """画面を切り替えて、すぐに実行し直す"""
+    st.session_state.page = page
+    st.rerun()
 
 def show_summary():
     """7つのステップを書き終えた時に、入力をまとめて表示する"""
@@ -163,15 +184,25 @@ st.set_page_config(page_title="ThinkSteps", page_icon="💭")
 init_state()
 st.title("ThinkSteps")
 
-if not st.session_state.started:
+if st.session_state.page == "intro":
     st.markdown(INTRO)
+    if st.button("次へ", type="primary"):
+        go_to("guide")
+    st.stop()
+
+if st.session_state.page == "guide":
+    st.markdown(GUIDE)
+    show_steps()
     if st.button("はじめる", type="primary"):
-        st.session_state.started = True
-        st.rerun()
+        go_to("input")
+    if st.button("戻る"):
+        go_to("intro")
     st.stop()
 
 with st.expander("このアプリの考え方"):
     st.markdown(INTRO)
+    st.markdown(GUIDE)
+    show_steps()
 
 for i, step in enumerate(STEP_KEYS):
     if i > st.session_state.current:
