@@ -123,15 +123,16 @@ def show_result(i, step):
         st.caption("前提・制約はなしで進みます。")
         return True
     if result["good_point"]:
-        st.success(result["good_point"])
+        st.success(f"**良いところ**\n\n{result['good_point']}")
     if result["label"] == "ok":
         return True
 
-    st.info(result["question"])
-    st.caption("書き直す場合は、上の欄を直して、もう一度「AIに見てもらうを押してください。") 
+    st.info(f"**AIからの問い**\n\n{result['question']}")
+    st.caption("書き直す場合は、上の欄を直して、もう一度「AIに見てもらう」を押してください。") 
     if i == st.session_state.current:
         if st.button("このまま次へ進む", key=f"next_{step}"):
             unlock(i)
+            st.rerun()
     return True
 
 
@@ -149,8 +150,13 @@ def show_summary():
     """7つのステップを書き終えた時に、入力をまとめて表示する"""
     st.divider()
     st.subheader("書き終えた内容")
+    st.markdown("7つのステップで整理した内容です。理想から手段まで、上から順に読んで、繋がっているかを見直してみてください。")
+    lines = []
     for step in STEP_KEYS:
-        st.markdown(f"**{STEPS[step]}**: {get_text(step) or '(なし)'}")
+        text = get_text(step) or "(なし)"
+        st.markdown(f"**{STEPS[step]}**: {text}")
+        lines.append(f"{STEPS[step]}: {text}")
+    st.download_button("テキストで保存する", "\n".join(lines), file_name="thinksteps.txt", mine="text\plain")
 
 
 st.set_page_config(page_title="ThinkSteps", page_icon="💭")
