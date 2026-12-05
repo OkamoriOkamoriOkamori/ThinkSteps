@@ -17,7 +17,7 @@ STEP_KEYS = list(STEPS)
 # 画面に表示する、各ステップの定義(思考フレームワークの言葉に合わせる)
 DEFINITIONS = {
     "ideal": "仕事や働き方を通じて実現したい状態",
-    "premise": "取り組むうえで変えられない、または今回は変えないと決めた条件。なければ、空欄のまま「確認する」を押してください",
+    "premise": "取り組むうえで変えられない、または今回は変えないと決めた条件。なければ、空欄のまま「AIに見てもらう」を押してください",
     "current": "理想と同じ観点から見た、今の状態",
     "problem": "理想と現状の差",
     "cause": "問題を生み出している状況や事実",
@@ -59,7 +59,7 @@ def init_state():
     st.session_state.started = False # 考え方の画面で「はじめる」を押したか
     st.session_state.current = 0 # 入力できるステップの番号(0~6。7は全部書き終えた状態)
     st.session_state.results = {} # ステップ → AIの判定結果
-    st.session_state.judge_text = {} # ステップ → 判定した時の入力
+    st.session_state.judged_text = {} # ステップ → 判定した時の入力
     st.session_state.contexts = {} # ステップ → 判定した時の、前のステップの入力
 
 
@@ -79,20 +79,46 @@ def unlock(i):
 
 
 def check(i, step):
-    """「確認する」を押した時に、AIに判定させて結果を保存する"""
+    """「AIに見てもらう」を押した時に、AIに判定させて結果を保存する"""
+    text = get_text(step)
+    if not text:
+        if step == "premise": # 前提・制約だけは、空欄のまま進める
+            st.session_state.results[step] = {"label": "skipped", "good_point": "", "question": ""}
+            st.session_state.judged_text[step] = ""
+            st.session_state.contexts[step] = earlier_inputs(i)
+            unlock(i)
+        else:
+            st.warning("入力してから「AIに見てもらう」を押してください。")
+        return
+    
+    with st.spinner("AIが読んでいます…"):
+        try:
+            result = judge_with_ai(get_client(), MODEL, step, earlier_inputs(i), text)
+        except Exception:
+            st.error("AIに見てもらえませんでした。少し時間をおいて、もう一度「AIに見てもらう」を押してください。")
+            return
+        
+    st.session_state.results[step] = result
+    st.session_state.judged_text[step] = text
+    st.session_state.contexts[step] = earlier_inputs(i)
+    if result["label"] == "ok":
+        unlock(i)
 
 
 def show_result(i, step):
     """判定の結果を表示する。深刻な内容のときはFalseを返す"""
+    return True
+
 
 def render_step(i, step):
     """1つのステップの見出し、定義、入力欄、ボタン、結果を表示する"""
     st.subheader(f"{i + 1}. {STEPS[step]}")
     st.caption(DEFINITIONS[step])
     st.text_area(STEPS[step], key=f"input_{step}", label_visibility="collapsed")
-    if st.button("確認する", key=f"check_{step}"):
+    if st.button("AIに見てもらう", key=f"check_{step}"):
         check(i, step)
     return show_result(i, step)
+
 
 def show_summary():
     """7つのステップを書き終えた時に、入力をまとめて表示する"""
@@ -100,6 +126,7 @@ def show_summary():
     st.subheader("書き終えた内容")
     for step in STEP_KEYS:
         st.markdown(f"**{STEPS[step]}**: {get_text(step) or '(なし)'}")
+
 
 st.set_page_config(page_title="ThinkSteps", page_icon="💭")
 init_state()
@@ -115,11 +142,11 @@ if not st.session_state.started:
 with st.expander("このアプリの考え方"):
     st.markdown(INTRO)
 
-for i, step in enumerate(STEP_KETS):
+for i, step in enumerate(STEP_KEYS):
     if i > st.session_state.current:
         break
     if not render_step(i, step):
-        st.step()
+        st.stop()
 
 if st.session_state.current >= len(STEP_KEYS):
     show_summary()
