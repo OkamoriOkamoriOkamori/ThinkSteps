@@ -107,6 +107,31 @@ def check(i, step):
 
 def show_result(i, step):
     """判定の結果を表示する。深刻な内容のときはFalseを返す"""
+    result = st.session_state.results.get(step)
+    # まだ判定していない、または判定のあとで入力を書き換えた場合は何も表示しない
+    if result is None or st.session_state.judged_text.get(step) != get_text(step):
+        return True
+    
+    if result["label"] == "safety_concern":
+        st.warning(SAFETY_MESSAGE)
+        return False
+    
+    if st.session_state.contexts.get(step) != earlier_inputs(i):
+        st.caption("前のステップの内容が変わりました。もう一度「AIに見てもらう」を押すと、今の内容で確認できます。")
+
+    if result["label"] == "skipped":
+        st.caption("前提・制約はなしで進みます。")
+        return True
+    if result["good_point"]:
+        st.success(result["good_point"])
+    if result["label"] == "ok":
+        return True
+
+    st.info(result["question"])
+    st.caption("書き直す場合は、上の欄を直して、もう一度「AIに見てもらうを押してください。") 
+    if i == st.session_state.current:
+        if st.button("このまま次へ進む", key=f"next_{step}"):
+            unlock(i)
     return True
 
 
