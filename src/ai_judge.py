@@ -69,6 +69,7 @@ def judge_with_ai(client, model, step, context, text):
                 "strict": True,
             }
         },
+        store=False,
     )
     return json.loads(response.output_text)
 
