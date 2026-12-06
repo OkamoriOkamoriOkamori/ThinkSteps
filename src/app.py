@@ -50,21 +50,23 @@ AIと一緒に、順番に考えていきましょう。
 ※ 入力した内容は、判定のために外部の AI サービスに送られます。名前など、個人が分かる情報は書かないでください。
 """
 
-# 深刻な内容の時に表示する、固定のメッセージ
-SAFETY_MESSAGE = """
-書いてくださった内容から、今とてもつらい状況にあるのかもしれないと感じました。このアプリでの整理は、ここでいったん止めます。
-
-一人で抱え込まず、信頼できる人や、専門の相談窓口に相談してください。
-
+# 公的な相談窓口の一覧(画面上部の欄と、深刻な内容の時のメッセージで使う)
+# 相談窓口は　 2026-12-06 に公式サイトで確認
+CONSULTATION = """
 - **こころの健康相談統一ダイヤル** 0570-064-556(電話をかけた地域の公的な相談窓口につながります。受付時間は地域によって異なり、通話料がかかります)
 - **働く人の「こころの耳」(厚生労働省)** 電話 0120-565-455(平日17時〜22時、土日10時〜16時。祝日・年末年始を除く)のほか、SNSやメールでも相談できます。 https://kokoro.mhlw.go.jp/soudan/
 - **総合労働相談コーナー(都道府県労働局など)** 職場のいじめ・嫌がらせなど、働くうえでのトラブルを相談できます。 https://www.mhlw.go.jp/general/seido/chihou/kaiketu/soudan.html
 - **まもろうよ こころ(厚生労働省)** 電話やSNSで相談できる、ほかの窓口も紹介しています。 https://www.mhlw.go.jp/mamorouyokokoro/
 
 命に危険が迫っているときは、119番に電話してください。
-
 """
-# TODO: 公開の前に、相談窓口を公式サイトで確かめて、ここに追加する
+
+# 深刻な内容の時に表示する、固定のメッセージ
+SAFETY_MESSAGE = """
+書いてくださった内容から、今とてもつらい状況にあるのかもしれないと感じました。このアプリでの整理は、ここでいったん止めます。
+
+一人で抱え込まず、信頼できる人や、専門の相談窓口に相談してください。
+""" + CONSULTATION
 
 load_dotenv(ROOT / ".env") # 手元では、.envを読む(公開先では .env がないので何もしない)
 MODEL = os.environ["OPENAI_MODEL"]
@@ -197,7 +199,7 @@ def show_summary():
 
 st.set_page_config(page_title="ThinkSteps", page_icon="💭")
 init_state()
-st.title("ThinkSteps")
+st.title("ThinkSteps💭")
 
 if st.session_state.page == "intro":
     st.markdown(INTRO)
@@ -218,6 +220,9 @@ with st.expander("このアプリの考え方"):
     st.markdown(INTRO)
     st.markdown(GUIDE)
     show_steps()
+
+with st.expander("つらいときの相談窓口"):
+    st.markdown(CONSULTATION)
 
 for i, step in enumerate(STEP_KEYS):
     if i > st.session_state.current:
