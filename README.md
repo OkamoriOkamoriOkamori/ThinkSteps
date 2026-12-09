@@ -86,13 +86,13 @@ AIを使うのは、入力の判定(取り違え、深刻な内容の検知)と�
 ## セットアップ
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/OkamoriOkamoriOkamori/ThinkSteps.git
 cd ThinkSteps
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env   # OPENAI_API_KEY を設定
-streamlit src/app.py
+streamlit run src/app.py
 ```
 
 ## 評価結果
@@ -114,13 +114,11 @@ streamlit src/app.py
 
 - AIの判定は誤ることがあります。指摘は仮説として扱ってください。
 - このアプリは、転職すべきかどうかを判断するものではありません。
-- 入力内容は、判定のために外部のAIサービス(OpenAI API)に送信されます。職場名や人名など、個人や組織が特定できる情報は入力しないでください。
-- 入力内容は保存されません。
 - 心身の不調などでつらいときは、入力画面の上部にある「つらいときの相談窓口」から、公的な相談窓口を見られます。
-- 評価の限界(テストデータの範囲、判定の揺れ、深刻な内容の検出の限界など)は、[評価結果の「６．限界」](docs/evaluation.md##６．限界)を参照してください。
+- 評価の限界(テストデータの範囲、判定の揺れ、深刻な内容の検出の限界など)は、[評価結果の「６．限界」](docs/evaluation.md##6．限界)を参照してください。
 - 入力内容は、判定のために OpenAI の API に送信されます。OpenAI の説明では、API に送ったデータは、2023年3月1日以降、利用者が許可しないかぎりモデルの学習に使われません。ただし、不正利用の監視のため、送った内容が最大30日間 OpenAI 側に保存されることがあります。ThinkSteps では、やり取りを保存する設定(store)を無効にしています。(2026年12月7日に [OpenAI の説明](https://developers.openai.com/api/docs/guides/your-data) で確認)
 - ThinkSteps 自体は、入力内容を保存しません。書いた内容は、画面を閉じるか再読み込みすると消えます。
-- 試用は、対象ユーザーに近い知人数名に依頼する予定です。集めるのは使ったあとの感想のみで、入力した内容は集めません。人数が少なく、知人による試用のため、結果は参考程度です。(結果は [試用結果](docs/user_test.md) に記載予定)
+- 試用は、対象ユーザーに近い知人数名に依頼する予定です。集めるのは使ったあとの感想のみで、入力した内容は集めません。人数が少なく、知人による試用のため、結果は参考程度です。(結果は [試用結果](準備中) に記載予定)
 
 ## ドキュメント
 
