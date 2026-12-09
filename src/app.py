@@ -194,7 +194,7 @@ def show_summary():
         text = get_text(step) or "(なし)"
         st.markdown(f"**{STEPS[step]}**: {text}")
         lines.append(f"{STEPS[step]}: {text}")
-    st.download_button("テキストで保存する", "\n".join(lines), file_name="thinksteps.txt", mime="text\plain")
+    st.download_button("テキストで保存する", "\n".join(lines), file_name="thinksteps.txt", mime="text/plain")
 
 
 st.set_page_config(page_title="ThinkSteps", page_icon="💭")
